@@ -1,0 +1,85 @@
+{
+  "Comment": "AWS Video Translator Full Workflow",
+  "StartAt": "ValidateMetadata",
+  "States": {
+    "ValidateMetadata": {
+      "Type": "Task",
+      "Resource": "arn:aws:lambda:${aws_region}:${aws_account_id}:function:ValidateMetadata",
+      "Next": "ExtractAudio",
+      "Retry": [
+        {"ErrorEquals": ["States.ALL"], "IntervalSeconds": 3, "MaxAttempts": 2}
+      ],
+      "Catch": [
+        {"ErrorEquals": ["States.ALL"], "ResultPath": "$.ErrorInfo", "Next": "NotifyCleanup"}
+      ]
+    },
+    "ExtractAudio": {
+      "Type": "Task",
+      "Resource": "arn:aws:lambda:${aws_region}:${aws_account_id}:function:ExtractAudio",
+      "Next": "DetectLanguage",
+      "Retry": [{"ErrorEquals":["States.ALL"],"IntervalSeconds":3,"MaxAttempts":2}],
+      "Catch": [{"ErrorEquals":["States.ALL"],"ResultPath":"$.ErrorInfo","Next":"NotifyCleanup"}]
+    },
+    "DetectLanguage": {
+      "Type": "Task",
+      "Resource": "arn:aws:lambda:${aws_region}:${aws_account_id}:function:DetectLanguage",
+      "Next": "Transcribe",
+      "Retry": [{"ErrorEquals":["States.ALL"],"IntervalSeconds":3,"MaxAttempts":2}],
+      "Catch": [{"ErrorEquals":["States.ALL"],"ResultPath":"$.ErrorInfo","Next":"NotifyCleanup"}]
+    },
+    "Transcribe": {
+      "Type": "Task",
+      "Resource": "arn:aws:lambda:${aws_region}:${aws_account_id}:function:Transcribe",
+      "Next": "Translate",
+      "Retry": [{"ErrorEquals":["States.ALL"],"IntervalSeconds":3,"MaxAttempts":2}],
+      "Catch": [{"ErrorEquals":["States.ALL"],"ResultPath":"$.ErrorInfo","Next":"NotifyCleanup"}]
+    },
+    "Translate": {
+      "Type": "Task",
+      "Resource": "arn:aws:lambda:${aws_region}:${aws_account_id}:function:Translate",
+      "Next": "BuildSSML",
+      "Retry": [{"ErrorEquals":["States.ALL"],"IntervalSeconds":3,"MaxAttempts":2}],
+      "Catch": [{"ErrorEquals":["States.ALL"],"ResultPath":"$.ErrorInfo","Next":"NotifyCleanup"}]
+    },
+    "BuildSSML": {
+      "Type": "Task",
+      "Resource": "arn:aws:lambda:${aws_region}:${aws_account_id}:function:BuildSSML",
+      "Next": "GenerateSubtitles",
+      "Retry": [{"ErrorEquals":["States.ALL"],"IntervalSeconds":3,"MaxAttempts":2}],
+      "Catch": [{"ErrorEquals":["States.ALL"],"ResultPath":"$.ErrorInfo","Next":"NotifyCleanup"}]
+    },
+    "GenerateSubtitles": {
+      "Type": "Task",
+      "Resource": "arn:aws:lambda:${aws_region}:${aws_account_id}:function:GenerateSubtitles",
+      "Next": "SynthesizeSpeech",
+      "Retry": [{"ErrorEquals":["States.ALL"],"IntervalSeconds":3,"MaxAttempts":2}],
+      "Catch": [{"ErrorEquals":["States.ALL"],"ResultPath":"$.ErrorInfo","Next":"NotifyCleanup"}]
+    },
+    "SynthesizeSpeech": {
+      "Type": "Task",
+      "Resource": "arn:aws:lambda:${aws_region}:${aws_account_id}:function:SynthesizeSpeech",
+      "Next": "MergeVideo",
+      "Retry": [{"ErrorEquals":["States.ALL"],"IntervalSeconds":3,"MaxAttempts":2}],
+      "Catch": [{"ErrorEquals":["States.ALL"],"ResultPath":"$.ErrorInfo","Next":"NotifyCleanup"}]
+    },
+    "MergeVideo": {
+      "Type": "Task",
+      "Resource": "arn:aws:lambda:${aws_region}:${aws_account_id}:function:MergeVideo",
+      "Next": "UpdateMetadata",
+      "Retry": [{"ErrorEquals":["States.ALL"],"IntervalSeconds":3,"MaxAttempts":2}],
+      "Catch": [{"ErrorEquals":["States.ALL"],"ResultPath":"$.ErrorInfo","Next":"NotifyCleanup"}]
+    },
+    "UpdateMetadata": {
+      "Type": "Task",
+      "Resource": "arn:aws:lambda:${aws_region}:${aws_account_id}:function:UpdateMetadata",
+      "Next": "NotifyCleanup",
+      "Retry": [{"ErrorEquals":["States.ALL"],"IntervalSeconds":3,"MaxAttempts":2}],
+      "Catch": [{"ErrorEquals":["States.ALL"],"ResultPath":"$.ErrorInfo","Next":"NotifyCleanup"}]
+    },
+    "NotifyCleanup": {
+      "Type": "Task",
+      "Resource": "arn:aws:lambda:${aws_region}:${aws_account_id}:function:NotifyCleanup",
+      "End": true
+    }
+  }
+}
